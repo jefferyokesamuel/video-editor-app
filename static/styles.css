@@ -1,0 +1,259 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0f0f13;
+  color: #e0e0e0;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: #888;
+  font-size: 0.95rem;
+}
+
+.card {
+  background: #1a1a23;
+  border-radius: 12px;
+  padding: 28px;
+  margin-bottom: 20px;
+  border: 1px solid #2a2a38;
+}
+
+.card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #fff;
+}
+
+.hidden { display: none !important; }
+
+/* Buttons */
+.btn {
+  padding: 12px 28px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-block;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #4361ee;
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #3651d4;
+}
+
+.btn-secondary {
+  background: #2a2a38;
+  color: #ccc;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #3a3a48;
+}
+
+/* Upload Zone */
+.upload-zone {
+  border: 2px dashed #3a3a48;
+  border-radius: 12px;
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.upload-zone:hover {
+  border-color: #4361ee;
+}
+
+.upload-zone p {
+  color: #888;
+  margin-bottom: 12px;
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: #666;
+  margin-top: 8px !important;
+}
+
+/* Progress */
+.progress-bar {
+  height: 6px;
+  background: #2a2a38;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #4361ee;
+  width: 100%;
+  animation: progress-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes progress-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Clip List */
+.clip-list { margin-top: 16px; }
+
+.clip-list h3 {
+  font-size: 0.9rem;
+  color: #888;
+  margin-bottom: 8px;
+}
+
+.clip-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #14141e;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.clip-name {
+  font-size: 0.9rem;
+  color: #ccc;
+}
+
+.clip-meta {
+  font-size: 0.8rem;
+  color: #666;
+}
+
+/* Clip Summary Tags */
+.clip-summary { margin-bottom: 16px; }
+
+.clip-summary p {
+  margin-bottom: 8px;
+  color: #888;
+}
+
+.clip-tag {
+  display: inline-block;
+  background: #14141e;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  color: #aaa;
+  margin: 2px;
+}
+
+/* Instruction */
+.instruction-box textarea {
+  width: 100%;
+  padding: 12px;
+  background: #14141e;
+  border: 1px solid #2a2a38;
+  border-radius: 8px;
+  color: #e0e0e0;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+  margin-bottom: 12px;
+  outline: none;
+}
+
+.instruction-box textarea:focus {
+  border-color: #4361ee;
+}
+
+/* Command */
+.command-box {
+  background: #0a0a10;
+  color: #4ec9b0;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+/* Video Preview */
+video {
+  width: 100%;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  background: #000;
+}
+
+.result-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Error */
+.error-box {
+  background: #2d1517;
+  border: 1px solid #5c2025;
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.error-box h3 {
+  color: #ff6b6b;
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.error-box p {
+  color: #ff9999;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+.error-details {
+  background: #1a0a0b;
+  color: #ff7777;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-family: monospace;
+  white-space: pre-wrap;
+  margin-bottom: 12px;
+}
+
+/* Start button centered */
+#start-btn {
+  display: block;
+  margin: 0 auto;
+}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Video Editor</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI Video Editor</h1>
+      <p class="subtitle">Upload clips, describe the edit, get your video back</p>
+    </header>
+
+    <div id="app">
+      <!-- Step 1: Session -->
+      <div id="step-session" class="card">
+        <button onclick="createSession()" id="start-btn" class="btn btn-primary">
+          Start New Edit
+        </button>
+      </div>
+
+      <!-- Step 2: Upload -->
+      <div id="step-upload" class="card hidden">
+        <h2>Upload Clips</h2>
+        <div class="upload-zone" id="upload-zone"
+             ondragover="event.preventDefault()"
+             ondrop="handleDrop(event)">
+          <p>Drag & drop video files here, or click to browse</p>
+          <input type="file" id="file-input" multiple accept="video/*"
+                 onchange="handleFiles(this.files)" hidden>
+          <button class="btn btn-secondary" onclick="document.getElementById('file-input').click()">
+            Choose Files
+          </button>
+          <p class="hint">Supports MP4, MOV, WebM, AVI, MKV</p>
+        </div>
+        <div id="upload-progress" class="hidden">
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+          <p id="progress-text">Uploading...</p>
+        </div>
+        <div id="clip-list" class="clip-list hidden"></div>
+      </div>
+
+      <!-- Step 3: Edit & Render -->
+      <div id="step-edit" class="card hidden">
+        <h2>Edit Your Video</h2>
+        <div id="clip-summary" class="clip-summary"></div>
+        <div class="instruction-box">
+          <textarea id="instruction-input"
+                    placeholder="Describe what you want to do...&#10;&#10;Examples:&#10;- Cut clip 1 from 0:10 to 0:30&#10;- Combine all clips with fade transitions&#10;- Add text 'Summer Vibes' at the top&#10;- Speed up clip 2 by 2x&#10;- Make it vertical 9:16 for TikTok"
+                    rows="4"></textarea>
+          <button onclick="startRender()" id="render-btn" class="btn btn-primary">
+            Render Video
+          </button>
+        </div>
+        <div id="render-status" class="hidden">
+          <p>⏳ Processing your video...</p>
+          <pre id="command-display" class="command-box hidden"></pre>
+        </div>
+      </div>
+
+      <!-- Step 4: Result -->
+      <div id="step-result" class="card hidden">
+        <h2>Your Rendered Video</h2>
+        <video id="preview-video" controls>
+          <source id="video-source" src="" type="video/mp4">
+        </video>
+        <div class="result-actions">
+          <a id="download-link" class="btn btn-primary" download="edited_video.mp4">
+            Download Video
+          </a>
+          <button onclick="resetAll()" class="btn btn-secondary">
+            Start Over
+          </button>
+        </div>
+        <div id="error-display" class="error-box hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sessionId = null;
+    let clips = [];
+
+    async function createSession() {
+      document.getElementById('start-btn').disabled = true;
+      document.getElementById('start-btn').textContent = 'Creating session...';
+      try {
+        const resp = await fetch('/api/session', { method: 'POST' });
+        const data = await resp.json();
+        sessionId = data.session_id;
+        document.getElementById('step-session').classList.add('hidden');
+        document.getElementById('step-upload').classList.remove('hidden');
+        document.getElementById('upload-zone').classList.remove('hidden');
+      } catch (e) {
+        alert('Failed to create session: ' + e);
+      }
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      handleFiles(e.dataTransfer.files);
+    }
+
+    function handleFiles(files) {
+      for (const file of files) {
+        uploadFile(file);
+      }
+    }
+
+    async function uploadFile(file) {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      document.getElementById('upload-progress').classList.remove('hidden');
+      document.getElementById('upload-zone').classList.add('hidden');
+      document.getElementById('progress-text').textContent = `Uploading ${file.name}...`;
+
+      try {
+        const resp = await fetch(`/api/upload/${sessionId}`, { method: 'POST', body: formData });
+        const data = await resp.json();
+        if (data.clip) clips.push(data.clip);
+        refreshClipList();
+
+        document.getElementById('upload-progress').classList.add('hidden');
+        document.getElementById('upload-zone').classList.remove('hidden');
+      } catch (e) {
+        alert('Upload failed: ' + e);
+        document.getElementById('upload-progress').classList.add('hidden');
+        document.getElementById('upload-zone').classList.remove('hidden');
+      }
+    }
+
+    function refreshClipList() {
+      const list = document.getElementById('clip-list');
+      const summary = document.getElementById('clip-summary');
+      list.classList.remove('hidden');
+
+      list.innerHTML = '<h3>Uploaded Clips</h3>';
+      clips.forEach(c => {
+        list.innerHTML += `<div class="clip-item">
+          <span class="clip-name">${c.original_name}</span>
+          <span class="clip-meta">${c.duration} · ${c.size_mb}MB</span>
+        </div>`;
+      });
+
+      if (clips.length > 0) {
+        document.getElementById('step-edit').classList.remove('hidden');
+        summary.innerHTML = `<p><strong>${clips.length}</strong> clip(s) ready</p>`;
+        clips.forEach(c => {
+          summary.innerHTML += `<span class="clip-tag">Clip ${c.num}: ${c.original_name} (${c.duration})</span>`;
+        });
+      }
+    }
+
+    async function startRender() {
+      const instruction = document.getElementById('instruction-input').value.trim();
+      if (!instruction) {
+        alert('Describe what you want to do with your clips');
+        return;
+      }
+
+      document.getElementById('render-btn').disabled = true;
+      document.getElementById('render-btn').textContent = 'Rendering...';
+      document.getElementById('render-status').classList.remove('hidden');
+      document.getElementById('command-display').classList.add('hidden');
+
+      const formData = new FormData();
+      formData.append('instruction', instruction);
+
+      try {
+        const resp = await fetch(`/api/render/${sessionId}`, { method: 'POST', body: formData });
+        const data = await resp.json();
+
+        document.getElementById('render-btn').disabled = false;
+        document.getElementById('render-btn').textContent = 'Render Video';
+
+        if (data.success) {
+          document.getElementById('step-result').classList.remove('hidden');
+          document.getElementById('step-edit').classList.add('hidden');
+          document.getElementById('video-source').src = data.video_url;
+          document.getElementById('preview-video').load();
+          document.getElementById('download-link').href = data.video_url;
+
+          document.getElementById('command-display').textContent = `Command: ${data.command}`;
+          document.getElementById('command-display').classList.remove('hidden');
+        } else {
+          document.getElementById('error-display').classList.remove('hidden');
+          document.getElementById('error-display').innerHTML = `
+            <h3>Render Failed</h3>
+            <p>${data.error || 'Unknown error'}</p>
+            ${data.details ? `<pre class="error-details">${data.details}</pre>` : ''}
+            ${data.command ? `<pre class="command-box">Command: ${data.command}</pre>` : ''}
+            <button onclick="startRender()" class="btn btn-primary">Retry</button>
+          `;
+          document.getElementById('render-status').classList.add('hidden');
+        }
+      } catch (e) {
+        document.getElementById('render-btn').disabled = false;
+        document.getElementById('render-btn').textContent = 'Render Video';
+        document.getElementById('error-display').classList.remove('hidden');
+        document.getElementById('error-display').innerHTML = `<p>Error: ${e}</p>`;
+      }
+    }
+
+    async function resetAll() {
+      if (sessionId) {
+        try { await fetch(`/api/cleanup/${sessionId}`, { method: 'POST' }); } catch(e) {}
+      }
+      sessionId = null;
+      clips = [];
+      document.getElementById('step-result').classList.add('hidden');
+      document.getElementById('step-edit').classList.add('hidden');
+      document.getElementById('step-upload').classList.add('hidden');
+      document.getElementById('step-session').classList.remove('hidden');
+      document.getElementById('start-btn').disabled = false;
+      document.getElementById('start-btn').textContent = 'Start New Edit';
+      document.getElementById('instruction-input').value = '';
+      document.getElementById('render-status').classList.add('hidden');
+      document.getElementById('error-display').classList.add('hidden');
+      document.getElementById('clip-list').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
